@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用说明与指标解释
+    url: https://github.com/KinoGao/AgentMonitor/blob/main/README.md
+    about: 查看安装、采集覆盖、数据保留和指标含义。
+  - name: 贡献指南
+    url: https://github.com/KinoGao/AgentMonitor/blob/main/CONTRIBUTING.md
+    about: 提交 Issue 或 Pull Request 前，请先阅读贡献要求。

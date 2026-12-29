@@ -1,0 +1,32 @@
+name: 功能建议
+description: 描述使用场景、遇到的问题与期望行为
+title: "Feature: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有建议。一个 Issue 聚焦一个使用场景；较大的方案可在这里先讨论。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景与问题
+      description: 什么情况下遇到了什么困难？目前如何处理？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望行为
+      description: 描述用户能够完成什么，以及如何判断功能满足需求。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案（可选）
+      description: 是否尝试过现有功能、配置或其他处理方式？
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息（可选）
+      description: 可附脱敏截图或虚构数据示例。

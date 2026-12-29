@@ -1,0 +1,56 @@
+name: Bug 反馈
+description: 报告异常行为，并提供可复现的信息
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请搜索已有 Issue，并阅读 README 的指标与覆盖说明。截图、路径和日志请先脱敏，不要上传数据库、凭据或完整采集记录。
+  - type: input
+    id: version
+    attributes:
+      label: 程序版本
+      description: 使用发布版本号；自行构建时填写提交 hash。
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 填写 Windows 版本、安装方式，以及与问题相关的 Agent 或磁盘信息。
+      placeholder: Windows 11 x64，使用发布包安装，D 盘为 NTFS。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 描述从什么状态开始、执行了什么操作；偶发问题请说明频率和条件。
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 观察到……
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期行为与实际结果
+      placeholder: |
+        预期：
+        实际：
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图或诊断信息（可选）
+      description: 可附脱敏后的截图、采集健康状态或少量相关日志；请使用虚构路径替换个人信息。
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 已搜索相关 Issue，且提交内容不包含凭据或未经脱敏的个人数据。
+          required: true
