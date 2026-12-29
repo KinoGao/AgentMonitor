@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/AgentMonitor.Core/AgentMonitor.Core.csproj" />
+  <Project Path="src/AgentMonitor.Collector/AgentMonitor.Collector.csproj" />
+  <Project Path="src/AgentMonitor.Desktop/AgentMonitor.Desktop.csproj" />
+  <Project Path="tests/AgentMonitor.Tests/AgentMonitor.Tests.csproj" />
+</Solution>

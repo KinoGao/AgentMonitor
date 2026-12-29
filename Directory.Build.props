@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Version>1.0.0</Version>
+    <Authors>AgentMonitor</Authors>
+    <Company>Local</Company>
+    <BaseIntermediateOutputPath>$(AGENTMONITOR_BUILD_ROOT)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(AGENTMONITOR_BUILD_ROOT)/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <RestorePackagesPath>$(AGENTMONITOR_BUILD_ROOT)/packages</RestorePackagesPath>
+  </PropertyGroup>
+  <Target Name="RequireTemporaryBuildRoot" BeforeTargets="PrepareForBuild;Restore" Condition="'$(AGENTMONITOR_BUILD_ROOT)' == ''">
+    <Error Text="Please use scripts/Build.ps1, or set AGENTMONITOR_BUILD_ROOT to a task directory under D:\tmp." />
+  </Target>
+</Project>
