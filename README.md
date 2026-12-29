@@ -88,7 +88,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
 
 `docs/` 是无需构建的静态宣传页，使用原生 HTML、CSS 和 JavaScript。所有演示数据均为虚构，页面不会连接本机采集器，也没有第三方字体、统计或外部脚本。双击 `docs/index.html` 可本地预览；仓库通过 GitHub Pages 发布该目录。
 
-网页使用大标题、双栏产品演示和分段介绍的布局，设计参考 [Magpie](https://usemagpie.ai/zh/)，文案、标识与演示界面为本项目原创。
+网页采用大标题、双栏交互演示和分段介绍，文案、标识与演示界面均为本项目原创。
 
 ## 许可证
 
