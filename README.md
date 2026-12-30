@@ -2,7 +2,9 @@
 
 Windows 桌面工具，用于观察 Agent 在 **C 盘实际存储卷**上的文件活动。谁在写入、文件在哪、何时发生，从每日概览追到具体文件与进程。安装后的程序、数据库和应用日志位于 **D:\AgentMonitor**。
 
-[产品介绍](https://kinogao.github.io/AgentMonitor/) · [下载 Windows x64](https://github.com/KinoGao/AgentMonitor/releases/latest) · [问题反馈](https://github.com/KinoGao/AgentMonitor/issues) · [MITNC-1.0 许可证](LICENSE)
+[访问官网](https://kinogao.github.io/AgentMonitor/) · [下载 Windows x64](https://github.com/KinoGao/AgentMonitor/releases/latest) · [问题反馈](https://github.com/KinoGao/AgentMonitor/issues) · [MITNC-1.0 许可证](LICENSE)
+
+[![AgentMonitor 官网预览：黑白首页与每日概览演示，点击访问官网](assets/website-preview.png)](https://kinogao.github.io/AgentMonitor/)
 
 界面采用 WPF UI 的 Fluent 组件和黑白灰配色：每日概览显示核心指标、七日趋势和存储配额；时间线使用文件列表与右侧活动详情，支持复制路径和定位文件。窗口按工作区大小调整，内容可滚动，长路径可悬停查看或在详情中选择复制。
 
