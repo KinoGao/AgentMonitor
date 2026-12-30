@@ -26,7 +26,7 @@ public static class ConfigurationFile
     public static MonitorSettings Load(string root)
     {
         var path = Path.Combine(root, "config", "settings.json");
-        if (!File.Exists(path)) throw new FileNotFoundException("尚未安装配置，请先运行 Install.cmd。", path);
+        if (!File.Exists(path)) throw new FileNotFoundException("尚未安装配置，请先双击发布包最外层的 AgentMonitor.exe，完成首次安装。", path);
         var settings = JsonSerializer.Deserialize<MonitorSettings>(File.ReadAllText(path, Encoding.UTF8), Json.Options)
             ?? throw new InvalidDataException("配置为空。");
         settings.Validate();

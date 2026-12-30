@@ -131,7 +131,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         StatusText.Text = "后台未连接"; StatusDot.Fill = Brushes.Transparent;
         Notice.BorderBrush = (Brush)FindResource("Ink");
         NoticeIcon.Symbol = Wpf.Ui.Controls.SymbolRegular.Info24;
-        NoticeText.Text = $"无法连接本机后台。{(loadedAt is { } time ? $"页面数据停留在 {time:HH:mm:ss}。" : "请先运行发布目录中的 Install.cmd，完成 Windows 授权。")} {exception.Message}";
+        NoticeText.Text = $"无法连接本机后台。{(loadedAt is { } time ? $"页面数据停留在 {time:HH:mm:ss}。" : "首次使用请双击发布包最外层的 AgentMonitor.exe 完成安装；已安装时请查看采集健康和后台任务状态。")} {exception.Message}";
         FooterText.Text = loadedAt is { } previous ? $"后台未连接 · 页面数据更新于 {previous:HH:mm:ss}，暂未刷新。" : "后台未连接 · 暂无可显示的数据。";
         ResumeButton.IsEnabled = PauseButton.IsEnabled = StopButton.IsEnabled = SaveSettingsButton.IsEnabled = false;
     }

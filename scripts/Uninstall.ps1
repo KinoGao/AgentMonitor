@@ -24,11 +24,17 @@ try {
         Stop-ScheduledTask -TaskName 'AgentMonitor-Collector' -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName 'AgentMonitor-Collector' -Confirm:$false
     }
-    $shortcut = Join-Path $manifest.shortcutDirectory 'AgentMonitor.lnk'
-    if (Test-Path -LiteralPath $shortcut) {
-        $shell = New-Object -ComObject WScript.Shell
-        if ($shell.CreateShortcut($shortcut).TargetPath -eq (Join-Path $installRoot 'app\desktop\AgentMonitor.exe')) { Remove-Item -LiteralPath $shortcut -Force }
+    foreach ($directory in @($manifest.shortcutDirectory, $manifest.programsDirectory) | Select-Object -Unique) {
+        if (-not $directory) { continue }
+        $shortcut = Join-Path $directory 'AgentMonitor.lnk'
+        if (Test-Path -LiteralPath $shortcut) {
+            $shell = New-Object -ComObject WScript.Shell
+            $allowedTargets = @((Join-Path $installRoot 'AgentMonitor.exe'), (Join-Path $installRoot 'app\desktop\AgentMonitor.exe'))
+            if ($shell.CreateShortcut($shortcut).TargetPath -in $allowedTargets) { Remove-Item -LiteralPath $shortcut -Force }
+        }
     }
+    $manifest | Add-Member -NotePropertyName uninstalledAt -NotePropertyValue ([DateTimeOffset]::Now.ToString('O')) -Force
+    $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding UTF8
     Write-Host 'Autostart was removed and collection stopped. D:\AgentMonitor and project sources were preserved.'
 } finally {
     if (Test-Path -LiteralPath $taskTemporary) {

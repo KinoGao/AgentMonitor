@@ -1,6 +1,7 @@
 using System.Security.Principal;
 using AgentMonitor.Core;
 using AgentMonitor.Collector;
+using AgentMonitor.Launcher;
 
 namespace AgentMonitor.Tests;
 
@@ -11,6 +12,7 @@ internal static class Program
     public static async Task<int> Main()
     {
         using var temporary = new TaskFiles("tests");
+        Run("launcher distinguishes first install, reopening, incomplete and removed installations", () => TestLauncher(temporary.DirectoryPath));
         Run("process ancestry survives exits and PID reuse", TestAttribution);
         Run("delayed parent discovery and cycles", TestDelayedParent);
         Run("write aggregation, status counts, local dates and metadata gaps", TestAggregation);
@@ -31,6 +33,40 @@ internal static class Program
         catch (Exception ex) { failed++; Console.WriteLine("FAIL " + name + ": " + ex); }
     }
     private static void Check(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
+    private static void TestLauncher(string temporary)
+    {
+        var package = Path.Combine(temporary, "launcher package");
+        var installed = Path.Combine(temporary, "launcher installed");
+        Directory.CreateDirectory(package);
+        Check(LauncherPolicy.Decide(package, installed) == LaunchAction.MissingFiles, "a lone launcher was treated as a complete release");
+        Directory.CreateDirectory(Path.Combine(package, "desktop"));
+        Directory.CreateDirectory(Path.Combine(package, "collector"));
+        File.WriteAllText(Path.Combine(package, "Install.ps1"), "test fixture");
+        File.WriteAllText(Path.Combine(package, "desktop", "AgentMonitor.exe"), "test fixture");
+        File.WriteAllText(Path.Combine(package, "collector", "AgentMonitor.Collector.exe"), "test fixture");
+        Check(LauncherPolicy.Decide(package, installed) == LaunchAction.Install, "first launch did not request installation");
+        Directory.CreateDirectory(Path.Combine(installed, "app", "desktop"));
+        Directory.CreateDirectory(Path.Combine(installed, "app", "collector"));
+        Directory.CreateDirectory(Path.Combine(installed, "config"));
+        File.WriteAllText(Path.Combine(installed, "app", "desktop", "AgentMonitor.exe"), "test fixture");
+        File.WriteAllText(Path.Combine(installed, "app", "collector", "AgentMonitor.Collector.exe"), "test fixture");
+        File.WriteAllText(Path.Combine(installed, "config", "settings.json"), "{}");
+        var manifest = Path.Combine(installed, "installed.json");
+        File.WriteAllText(manifest, "{\"product\":\"AgentMonitor\",\"version\":\"1.0.0\"}", new System.Text.UTF8Encoding(true));
+        Check(LauncherPolicy.Decide(package, installed) == LaunchAction.OpenInstalled, "reopening an existing installation attempted to reinstall");
+        Check(LauncherPolicy.Decide(Path.Combine(temporary, "missing package"), installed) == LaunchAction.OpenInstalled, "installed launch still depends on the original download");
+        Check(LauncherPolicy.Decide(package, installed, "1.0.0.0") == LaunchAction.OpenInstalled, "same-version launch attempted to reinstall");
+        Check(LauncherPolicy.Decide(package, installed, "1.0.1.0") == LaunchAction.Install, "newer release did not offer an upgrade");
+        File.WriteAllText(manifest, "{\"product\":\"AgentMonitor\",\"version\":\"1.0.1\"}");
+        Check(LauncherPolicy.Decide(package, installed, "1.0.1.0") == LaunchAction.OpenInstalled, "upgraded installation still requested installation");
+        Check(LauncherPolicy.Decide(package, installed, "1.0.0.0") == LaunchAction.OpenInstalled, "an old download attempted to downgrade the installation");
+        File.WriteAllText(manifest, "{\"product\":\"AgentMonitor\",\"uninstalledAt\":\"2026-12-30T00:00:00Z\"}");
+        Check(LauncherPolicy.Decide(package, installed) == LaunchAction.Install, "an uninstalled collector was treated as a working installation");
+        File.WriteAllText(manifest, "not JSON");
+        Check(!LauncherPolicy.IsInstalled(installed), "malformed manifest was accepted");
+        File.WriteAllText(manifest, "{\"product\":\"OtherApp\"}");
+        Check(!LauncherPolicy.IsInstalled(installed), "an unrelated installation was accepted");
+    }
     private static List<AgentRule> Rules() => [new() { Id = "agent", Name = "Test Agent", ExecutablePatterns = [@"D:\Agent\*\agent.exe"] }];
     private static ProcessIdentity Identity(int pid = 10) => new(pid, 1, 1000, @"D:\Agent\v1\agent.exe", "agent", "Test Agent", 10, "程序路径命中");
     private static void TestAttribution()

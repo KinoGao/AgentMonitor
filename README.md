@@ -10,8 +10,8 @@ Windows 桌面工具，用于观察 Agent 在 **C 盘实际存储卷**上的文�
 
 ## 使用
 
-1. 双击发布目录中的 **Install.cmd**，完成一次 Windows 管理员授权。安装器会注册登录时自动启动的后台采集任务，并创建桌面快捷方式。
-2. 打开 **AgentMonitor**。日常查看、暂停、继续、停止和修改识别规则均无需提升查看界面的权限。
+1. 完整解压发布包，双击最外层的 **AgentMonitor.exe**。首次使用会引导安装并请求一次 Windows 管理员授权，程序与数据安装到 **D:\AgentMonitor**，同时创建桌面和开始菜单快捷方式。
+2. 关闭后再次打开，双击桌面的 **AgentMonitor**、从开始菜单搜索 **AgentMonitor**，或运行 **D:\AgentMonitor\AgentMonitor.exe** 即可。再次双击解压目录里的同名 EXE 也会直接打开已安装应用，无需重新安装或运行 CMD。日常查看、暂停、继续、停止和修改识别规则均无需提升查看界面的权限。
 3. 在“每日概览”选择本机日期；在“文件时间线”按 Agent、操作和文件路径查询。选中条目可以看到文件创建时间、大小观测时间、进程路径、归属依据和返回状态。
 
 关闭窗口后后台继续运行。“暂停”和“停止”会保留状态，下次登录不会自行恢复采集；点击“开始 / 继续”恢复。“停止”结束的是采集，控制后台仍在运行。
@@ -46,6 +46,7 @@ Windows 桌面工具，用于观察 Agent 在 **C 盘实际存储卷**上的文�
 | 项目源码 | 本仓库的克隆目录 |
 | 可分发发布包 | 工作区下 dist\AgentMonitor |
 | 已安装程序 | D:\AgentMonitor\app |
+| 日常启动入口 | D:\AgentMonitor\AgentMonitor.exe，或桌面 / 开始菜单快捷方式 |
 | 配置 | D:\AgentMonitor\config\settings.json |
 | 数据库 | D:\AgentMonitor\data\monitor.db |
 | 应用日志 | D:\AgentMonitor\logs |
@@ -54,7 +55,7 @@ Windows 桌面工具，用于观察 Agent 在 **C 盘实际存储卷**上的文�
 
 后台任务以 LocalSystem 运行，只有安装时指定的用户、SYSTEM 和管理员可以使用控制管道。安装目录对普通查看用户只读。Windows 自身管理的任务定义、证书、字体和系统缓存仍由 Windows 决定其位置；本程序管理的程序、数据和日志均在 D 盘。
 
-**Uninstall.cmd** 会停止后台并移除自动启动和本软件桌面快捷方式，保留程序、配置及已采集记录，方便核查和手动清理。不要在后台运行时直接删除数据库。
+**Uninstall.cmd** 会停止后台并移除自动启动、桌面和开始菜单快捷方式，保留程序、配置及已采集记录，方便核查和手动清理。不要在后台运行时直接删除数据库。
 
 ## 构建与验证
 
@@ -67,6 +68,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
 ~~~
 
 脚本优先使用已有 dotnet；没有时把微软官方 SDK 下载到独立的 D:\tmp 任务目录，按官方元数据校验 SHA512。NuGet、编译中间产物和 SDK 临时文件均在该目录，结束时删除。构建会运行测试，再生成 dist\AgentMonitor。
+
+发布构建同时使用 Windows 自带的 .NET Framework C# 编译器生成轻量的 EXE 启动入口，不需要额外下载运行时。`Install.cmd` 和 `Start.cmd` 保留用于兼容；普通用户直接运行 `AgentMonitor.exe`。升级时先关闭查看窗口，完整解压新版发布包后双击同名 EXE，完成一次更新授权；更新后的日常打开无需重新授权。
 
 已有 SDK 时可传入 -DotnetPath。-SkipPublish 只构建和运行测试；-BuildRoot 允许复用调用方拥有的 D:\tmp 子目录，此时清理由调用方负责。
 

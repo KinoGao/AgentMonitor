@@ -1,4 +1,4 @@
-param([switch]$Elevated, [string]$ControlUserSid, [string]$ShortcutDirectory, [switch]$NoLaunch, [switch]$DesktopOnly)
+param([switch]$Elevated, [string]$ControlUserSid, [string]$ShortcutDirectory, [string]$ProgramsDirectory, [switch]$NoLaunch, [switch]$DesktopOnly)
 $ErrorActionPreference = 'Stop'
 $installRoot = 'D:\AgentMonitor'
 $taskName = 'AgentMonitor-Collector'
@@ -7,11 +7,25 @@ New-Item -ItemType Directory -Path $taskTemporary -Force | Out-Null
 foreach ($name in @('TEMP','TMP','TMPDIR')) { [Environment]::SetEnvironmentVariable($name,$taskTemporary,'Process') }
 if (-not $ControlUserSid) { $ControlUserSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
 if (-not $ShortcutDirectory) { $ShortcutDirectory = [Environment]::GetFolderPath('Desktop') }
+if (-not $ProgramsDirectory) { $ProgramsDirectory = [Environment]::GetFolderPath('Programs') }
+function Save-AgentMonitorShortcuts {
+    foreach ($directory in @($ShortcutDirectory, $ProgramsDirectory) | Select-Object -Unique) {
+        if (-not $directory) { continue }
+        New-Item -ItemType Directory -Path $directory -Force | Out-Null
+        $shell = New-Object -ComObject WScript.Shell
+        $shortcut = $shell.CreateShortcut((Join-Path $directory 'AgentMonitor.lnk'))
+        $shortcut.TargetPath = Join-Path $installRoot 'AgentMonitor.exe'
+        $shortcut.WorkingDirectory = $installRoot
+        $shortcut.IconLocation = (Join-Path $installRoot 'app\desktop\AgentMonitor.exe') + ',0'
+        $shortcut.Description = 'AgentMonitor - local C-volume activity'
+        $shortcut.Save()
+    }
+}
 $isAdministrator = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 try {
     if (-not $isAdministrator) {
         if ($Elevated) { throw 'Administrator authorization was not granted.' }
-        $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $PSCommandPath + '"'),'-Elevated','-ControlUserSid',$ControlUserSid,'-ShortcutDirectory',('"' + $ShortcutDirectory + '"'),'-NoLaunch')
+        $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $PSCommandPath + '"'),'-Elevated','-ControlUserSid',$ControlUserSid,'-ShortcutDirectory',('"' + $ShortcutDirectory + '"'),'-ProgramsDirectory',('"' + $ProgramsDirectory + '"'),'-NoLaunch')
         if ($DesktopOnly) { $arguments += '-DesktopOnly' }
         Write-Host 'Windows will ask for administrator authorization to update D:\AgentMonitor.'
         $installer = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments -WindowStyle Hidden -PassThru
@@ -26,10 +40,10 @@ try {
         return
     }
     $sourceRoot = $PSScriptRoot
-    if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'collector\AgentMonitor.Collector.exe'))) { throw 'Use Install.cmd from dist\AgentMonitor after running Build.ps1.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'collector\AgentMonitor.Collector.exe')) -or -not (Test-Path -LiteralPath (Join-Path $sourceRoot 'AgentMonitor.exe'))) { throw 'Extract the complete release and open AgentMonitor.exe.' }
     if ($DesktopOnly) {
         $manifestPath = Join-Path $installRoot 'installed.json'
-        if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'AgentMonitor is not installed. Run Install.cmd first.' }
+        if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'AgentMonitor is not installed. Open AgentMonitor.exe from the release first.' }
         if ((Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).product -ne 'AgentMonitor') { throw 'Unexpected installation manifest.' }
         $desktopSource = Join-Path $sourceRoot 'desktop'
         $desktopTarget = Join-Path $installRoot 'app\desktop'
@@ -63,10 +77,23 @@ try {
             $from = Join-Path $sourceRoot $file
             if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination $installRoot -Force }
         }
+        $readmeAssets = Join-Path $sourceRoot 'assets'
+        if (Test-Path -LiteralPath $readmeAssets) { Copy-Item -LiteralPath $readmeAssets -Destination $installRoot -Recurse -Force }
+        Copy-Item -LiteralPath (Join-Path $sourceRoot 'AgentMonitor.exe') -Destination $installRoot -Force
+        Save-AgentMonitorShortcuts
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $manifest | Add-Member -NotePropertyName programsDirectory -NotePropertyValue $ProgramsDirectory -Force
+        $manifest | Add-Member -NotePropertyName shortcutDirectory -NotePropertyValue $ShortcutDirectory -Force
+        $manifest | Add-Member -NotePropertyName desktopVersion -NotePropertyValue '1.0.1' -Force
+        $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding UTF8
         Write-Host ('Desktop updated and verified: ' + $desktopTarget + '. Collector state was preserved.')
         return
     }
     if ((Get-Volume -DriveLetter D).FileSystem -ne 'NTFS') { throw 'D: must use NTFS for local access controls.' }
+    $desktopExe = Join-Path $installRoot 'app\desktop\AgentMonitor.exe'
+    if (Get-Process -Name AgentMonitor -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $desktopExe }) {
+        throw 'Close the AgentMonitor window before updating. The collector and records have not been changed.'
+    }
     $userSid = [Security.Principal.SecurityIdentifier]::new($ControlUserSid)
     $userAccount = $userSid.Translate([Security.Principal.NTAccount]).Value
     if (Test-Path -LiteralPath $installRoot) {
@@ -96,16 +123,17 @@ try {
         while ((Get-ScheduledTask -TaskName $taskName).State -eq 'Running' -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
         Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     }
-    $manifest = @{ product='AgentMonitor'; version='1.0.0'; installedAt=[DateTimeOffset]::Now.ToString('O'); userSid=$ControlUserSid; shortcutDirectory=$ShortcutDirectory }
-    $manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $installRoot 'installed.json') -Encoding UTF8
+    $manifest = @{ product='AgentMonitor'; version='1.0.1'; installedAt=[DateTimeOffset]::Now.ToString('O'); userSid=$ControlUserSid; shortcutDirectory=$ShortcutDirectory; programsDirectory=$ProgramsDirectory }
     foreach ($folder in @('collector','desktop','licenses')) {
         $from = Join-Path $sourceRoot $folder
         if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $installRoot 'app') -Recurse -Force }
     }
-    foreach ($file in @('README.md','LICENSE','THIRD-PARTY-NOTICES.md','Uninstall.ps1','Uninstall.cmd','Start.cmd','SHA256SUMS.txt')) {
+    foreach ($file in @('AgentMonitor.exe','README.md','LICENSE','THIRD-PARTY-NOTICES.md','Uninstall.ps1','Uninstall.cmd','Start.cmd','SHA256SUMS.txt')) {
         $from = Join-Path $sourceRoot $file
         if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination $installRoot -Force }
     }
+    $readmeAssets = Join-Path $sourceRoot 'assets'
+    if (Test-Path -LiteralPath $readmeAssets) { Copy-Item -LiteralPath $readmeAssets -Destination $installRoot -Recurse -Force }
     $configuration = Join-Path $installRoot 'config\settings.json'
     if (Test-Path -LiteralPath $configuration) {
         $settings = Get-Content -LiteralPath $configuration -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -140,14 +168,8 @@ try {
     }
     if (-not $responded) { throw 'The collector did not respond. Check D:\AgentMonitor\logs\collector.log.' }
     if ($status.state -eq 'Faulted') { throw ('Collector startup failed: ' + $status.detail) }
-    if ($ShortcutDirectory -and (Test-Path -LiteralPath $ShortcutDirectory)) {
-        $shell = New-Object -ComObject WScript.Shell
-        $shortcut = $shell.CreateShortcut((Join-Path $ShortcutDirectory 'AgentMonitor.lnk'))
-        $shortcut.TargetPath = Join-Path $installRoot 'app\desktop\AgentMonitor.exe'
-        $shortcut.WorkingDirectory = Join-Path $installRoot 'app\desktop'
-        $shortcut.Description = 'AgentMonitor - local C-volume activity'
-        $shortcut.Save()
-    }
+    Save-AgentMonitorShortcuts
+    $manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $installRoot 'installed.json') -Encoding UTF8
     Write-Host "Installed and verified: $installRoot ($($status.state))"
 } catch {
     if ($isAdministrator -and (Test-Path -LiteralPath (Join-Path $installRoot 'logs'))) { $_ | Out-String | Set-Content -LiteralPath (Join-Path $installRoot 'logs\install-error.log') -Encoding UTF8 }

@@ -58,8 +58,12 @@ try {
             $distribution = Join-Path $projectRoot 'dist\AgentMonitor'
             Invoke-Dotnet publish 'src\AgentMonitor.Collector\AgentMonitor.Collector.csproj' -c Release -r win-x64 --self-contained true -o (Join-Path $distribution 'collector') --nologo -v minimal --disable-build-servers -p:DebugType=None -p:DebugSymbols=false
             Invoke-Dotnet publish 'src\AgentMonitor.Desktop\AgentMonitor.Desktop.csproj' -c Release -r win-x64 --self-contained true -o (Join-Path $distribution 'desktop') --nologo -v minimal --disable-build-servers -p:DebugType=None -p:DebugSymbols=false
+            & (Join-Path $PSScriptRoot 'Build-Launcher.ps1') -OutputDirectory $distribution
             foreach ($file in @('Install.ps1','Uninstall.ps1','Install.cmd','Uninstall.cmd','Start.cmd')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $distribution -Force }
             foreach ($file in @('README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $distribution -Force }
+            $readmeAssets = Join-Path $distribution 'assets'
+            New-Item -ItemType Directory -Path $readmeAssets -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\website-preview.png') -Destination $readmeAssets -Force
             $licenseDirectory = Join-Path $distribution 'licenses'
             New-Item -ItemType Directory -Path $licenseDirectory -Force | Out-Null
             Get-ChildItem -LiteralPath (Join-Path $projectRoot 'third-party') -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $licenseDirectory -Force }
