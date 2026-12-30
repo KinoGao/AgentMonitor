@@ -6,7 +6,7 @@
     FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="{StaticResource Ink}"
     Background="{StaticResource Canvas}" ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
     WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
-    Loaded="OnLoaded" Closed="OnClosed">
+    Loaded="OnLoaded" Closing="OnClosing" Closed="OnClosed">
   <Grid Background="{StaticResource Canvas}" SizeChanged="ContentSizeChanged">
     <Grid.ColumnDefinitions><ColumnDefinition Width="214"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Border Background="#141414">
@@ -20,12 +20,13 @@
           <Border Height="1" Background="#303030" Margin="0,0,0,22"/>
           <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Database24" FontSize="17" Foreground="#D4D4D4"/><TextBlock Text="C:\ 实际存储卷" Foreground="#D4D4D4" FontSize="12" Margin="10,0,0,0"/></StackPanel>
           <TextBlock Text="本机采集 · 数据存于 D 盘" Foreground="#929292" FontSize="10" Margin="0,12,0,0"/>
-          <TextBlock Text="AGENTMONITOR  /  1.0" Foreground="#737373" FontFamily="Segoe UI" FontSize="10" Margin="0,24,0,0"/>
+          <TextBlock Text="AGENTMONITOR  /  1.1" Foreground="#737373" FontFamily="Segoe UI" FontSize="10" Margin="0,24,0,0"/>
         </StackPanel>
         <StackPanel>
           <TextBlock Text="工作区" Foreground="#737373" FontSize="10" Margin="28,0,0,12"/>
           <RadioButton x:Name="OverviewNav" GroupName="Navigation" IsChecked="True" Tag="0" Click="Navigate" Style="{StaticResource Nav}" AutomationProperties.Name="每日概览"><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Grid24" FontSize="19" Margin="0,0,13,0"/><TextBlock Text="每日概览" VerticalAlignment="Center"/></StackPanel></RadioButton>
           <RadioButton x:Name="TimelineNav" GroupName="Navigation" Tag="1" Click="Navigate" Style="{StaticResource Nav}" AutomationProperties.Name="文件时间线"><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="History24" FontSize="19" Margin="0,0,13,0"/><TextBlock Text="文件时间线" VerticalAlignment="Center"/></StackPanel></RadioButton>
+          <RadioButton x:Name="CleanupNav" GroupName="Navigation" Tag="4" Click="Navigate" Style="{StaticResource Nav}" AutomationProperties.Name="C 盘清理"><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Delete24" FontSize="19" Margin="0,0,13,0"/><TextBlock Text="C 盘清理" VerticalAlignment="Center"/></StackPanel></RadioButton>
           <RadioButton x:Name="HealthNav" GroupName="Navigation" Tag="2" Click="Navigate" Style="{StaticResource Nav}" AutomationProperties.Name="采集健康"><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Pulse24" FontSize="19" Margin="0,0,13,0"/><TextBlock Text="采集健康" VerticalAlignment="Center"/></StackPanel></RadioButton>
           <RadioButton x:Name="SettingsNav" GroupName="Navigation" Tag="3" Click="Navigate" Style="{StaticResource Nav}" AutomationProperties.Name="设置与 Agent"><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Settings24" FontSize="19" Margin="0,0,13,0"/><TextBlock Text="设置与 Agent" VerticalAlignment="Center"/></StackPanel></RadioButton>
         </StackPanel>
@@ -42,18 +43,32 @@
           </Border>
           <StackPanel><TextBlock Text="C 盘文件活动" Style="{StaticResource Caption}" Margin="0,0,0,5"/><TextBlock x:Name="PageTitle" Text="每日概览" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Name="PageSubtitle" Text="从写入请求到文件归属，了解 Agent 的磁盘活动。" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"/></StackPanel>
         </DockPanel>
-        <DockPanel Grid.Row="1" Margin="0,0,0,16">
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <StackPanel x:Name="MonitoringToolbar" Grid.Row="1" Margin="0,0,0,16">
+          <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
             <ui:Button x:Name="ResumeButton" Content="开始 / 继续" Icon="{ui:SymbolIcon Play24}" Click="Resume" Appearance="Primary" Margin="0,0,8,0"/>
             <ui:Button x:Name="PauseButton" Content="暂停" Icon="{ui:SymbolIcon Pause24}" Click="Pause" Margin="0,0,8,0"/>
             <ui:Button x:Name="StopButton" Content="停止" Icon="{ui:SymbolIcon Stop24}" Click="Stop" Margin="0,0,8,0"/>
             <ui:Button Content="刷新" Icon="{ui:SymbolIcon ArrowClockwise24}" Click="RefreshClick"/>
           </StackPanel>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <DatePicker x:Name="DayPicker" Width="145" SelectedDateFormat="Short" SelectedDateChanged="DayChanged" Language="zh-CN" AutomationProperties.Name="统计日期"/>
-            <CheckBox x:Name="UnknownCheck" Content="包含未确认进程" FontSize="11" Margin="16,0,12,0" VerticalAlignment="Center" Checked="ScopeChanged" Unchecked="ScopeChanged" ToolTip="未能通过程序路径和进程链确认 Agent 的活动单独保留，默认隐藏。"/>
-          </StackPanel>
-        </DockPanel>
+          <WrapPanel>
+            <ComboBox x:Name="ScopeFilter" Width="150" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="MonitorFilterChanged" Margin="0,0,8,8" AutomationProperties.Name="监控范围"/>
+            <ComboBox x:Name="KindFilter" Width="140" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="MonitorFilterChanged" Margin="0,0,8,8" AutomationProperties.Name="统计类型"/>
+            <ComboBox x:Name="RangePreset" Width="140" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="MonitorFilterChanged" Margin="0,0,0,8" AutomationProperties.Name="监控日期范围"/>
+          </WrapPanel>
+          </DockPanel>
+          <WrapPanel x:Name="CustomRangePanel" Visibility="Collapsed" Margin="0,0,0,8">
+            <TextBlock Text="起始日期" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/><DatePicker x:Name="StartDatePicker" Width="145" SelectedDateFormat="Short" SelectedDateChanged="MonitorFilterChanged" Language="zh-CN" AutomationProperties.Name="监控起始日期"/>
+            <TextBlock Text="至" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0"/><DatePicker x:Name="EndDatePicker" Width="145" SelectedDateFormat="Short" SelectedDateChanged="MonitorFilterChanged" Language="zh-CN" AutomationProperties.Name="监控结束日期"/>
+          </WrapPanel>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ComboBox x:Name="AgentFilter" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="MonitorFilterChanged" Margin="0,0,10,0" AutomationProperties.Name="筛选 Agent 或来源"/>
+            <ui:TextBox x:Name="PathFilter" Grid.Column="1" PlaceholderText="搜索文件路径，应用于概览和时间线…" Icon="{ui:SymbolIcon Search24}" KeyDown="SearchKeyDown" AutomationProperties.Name="搜索文件路径"/>
+            <ui:Button Grid.Column="2" Content="查询" Click="QueryClick" Appearance="Primary" Margin="10,0,0,0"/>
+          </Grid>
+          <TextBlock x:Name="RangeSummary" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+          <TextBlock x:Name="FilterFeedback" TextWrapping="Wrap" FontSize="11" FontWeight="SemiBold" Visibility="Collapsed" Margin="0,5,0,0"/>
+        </StackPanel>
         <Border x:Name="Notice" Grid.Row="2" Background="#F0F0F0" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,22">
           <DockPanel><ui:SymbolIcon x:Name="NoticeIcon" Symbol="Info24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Top"/><TextBlock x:Name="NoticeText" Text="正在连接本机采集器…" TextWrapping="Wrap" FontSize="11" LineHeight="18"/></DockPanel>
         </Border>
@@ -63,23 +78,25 @@
               <StackPanel Margin="0,0,8,0">
                 <UniformGrid Columns="4" Margin="0,0,-14,18">
                   <Border Style="{StaticResource Card}" Background="#191919" BorderBrush="#191919" Margin="0,0,14,0">
-                    <StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="ArrowUpload24" FontSize="17" Foreground="#D0D0D0"/><TextBlock Text="累计写入请求量" Foreground="#D0D0D0" FontSize="11"/></DockPanel><TextBlock x:Name="BytesCard" Text="—" Style="{StaticResource Metric}" Foreground="White"/><TextBlock Text="含成功、失败及未确认请求" Style="{StaticResource Caption}" Foreground="#B6B6B6"/></StackPanel>
+                    <StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="ArrowUpload24" FontSize="17" Foreground="#D0D0D0"/><TextBlock x:Name="BytesLabel" Text="新增文件观测大小" Foreground="#D0D0D0" FontSize="11"/></DockPanel><TextBlock x:Name="BytesCard" Text="—" Style="{StaticResource Metric}" Foreground="White"/><TextBlock x:Name="BytesNote" Text="所选范围内最后观测，可能继续变化" Style="{StaticResource Caption}" Foreground="#B6B6B6"/></StackPanel>
                   </Border>
-                  <Border Style="{StaticResource Card}" Margin="0,0,14,0"><StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="Document24" FontSize="17" Foreground="{StaticResource Muted}"/><TextBlock Text="涉及文件" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="FilesCard" Text="—" Style="{StaticResource Metric}"/><TextBlock Text="按已获得的文件标识去重" Style="{StaticResource Caption}"/></StackPanel></Border>
-                  <Border Style="{StaticResource Card}" Margin="0,0,14,0"><StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="Database24" FontSize="17" Foreground="{StaticResource Muted}"/><TextBlock Text="已观测大小变化" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="DeltaCard" Text="—" Style="{StaticResource Metric}"/><TextBlock x:Name="DeltaNote" Text="缺失的观测不会补零" Style="{StaticResource Caption}"/></StackPanel></Border>
-                  <Border Style="{StaticResource Card}" Margin="0,0,14,0"><StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="History24" FontSize="17" Foreground="{StaticResource Muted}"/><TextBlock Text="时间线条目" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="RecordsCard" Text="—" Style="{StaticResource Metric}"/><TextBlock Text="同进程同文件写入按秒合并" Style="{StaticResource Caption}"/></StackPanel></Border>
+                  <Border Style="{StaticResource Card}" Margin="0,0,14,0"><StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="Document24" FontSize="17" Foreground="{StaticResource Muted}"/><TextBlock x:Name="FilesLabel" Text="新增文件" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="FilesCard" Text="—" Style="{StaticResource Metric}"/><TextBlock Text="按已获得的文件标识去重" Style="{StaticResource Caption}"/></StackPanel></Border>
+                  <Border Style="{StaticResource Card}" Margin="0,0,14,0"><StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="Database24" FontSize="17" Foreground="{StaticResource Muted}"/><TextBlock x:Name="DeltaLabel" Text="大小未知文件" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="DeltaCard" Text="—" Style="{StaticResource Metric}"/><TextBlock x:Name="DeltaNote" Text="缺失的观测不会补零" Style="{StaticResource Caption}"/></StackPanel></Border>
+                  <Border Style="{StaticResource Card}" Margin="0,0,14,0"><StackPanel><DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="History24" FontSize="17" Foreground="{StaticResource Muted}"/><TextBlock Text="时间线条目" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="RecordsCard" Text="—" Style="{StaticResource Metric}"/><TextBlock x:Name="RecordsNote" Text="已确认创建，按文件身份去重" Style="{StaticResource Caption}"/></StackPanel></Border>
                 </UniformGrid>
                 <Grid Margin="0,0,0,18">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Border Style="{StaticResource Card}"><StackPanel>
-                    <TextBlock Text="写入趋势" Style="{StaticResource SectionTitle}"/><TextBlock Text="近 7 个自然日 · 累计写入请求量" Style="{StaticResource Caption}" Margin="0,5,0,12"/>
+                    <TextBlock x:Name="TrendTitle" Text="新增文件趋势" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="TrendCaption" Style="{StaticResource Caption}" Margin="0,5,0,12"/>
+                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="DailyBars"><ItemsControl.ItemTemplate><DataTemplate>
-                      <Grid Height="22"><Grid.ColumnDefinitions><ColumnDefinition Width="83"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+                      <Grid Height="24"><Grid.ColumnDefinitions><ColumnDefinition Width="83"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding DayLabel}" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource Muted}"/>
                         <Border Grid.Column="1" Height="6" Background="#EEEEEE" CornerRadius="3" VerticalAlignment="Center" Margin="0,0,16,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Filled}"/><ColumnDefinition Width="{Binding Empty}"/></Grid.ColumnDefinitions><Border Background="#292929" CornerRadius="3"/></Grid></Border>
                         <TextBlock Grid.Column="2" Text="{Binding Description}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                       </Grid>
                     </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                    </ScrollViewer>
                   </StackPanel></Border>
                   <Border Grid.Column="2" Style="{StaticResource Card}"><StackPanel>
                     <DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="Database24" FontSize="19" Foreground="{StaticResource Muted}"/><TextBlock Text="监控数据存储" Style="{StaticResource SectionTitle}"/></DockPanel>
@@ -88,12 +105,12 @@
                     <TextBlock x:Name="DataLimitText" Text="正在读取容量上限" Style="{StaticResource Caption}" Margin="0,5,0,10"/>
                     <ProgressBar x:Name="StorageUsage" Minimum="0" Maximum="100" Value="0" Height="5" Foreground="#292929" Background="#EEEEEE" BorderThickness="0"/>
                     <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,12"/>
-                    <DockPanel><TextBlock Text="记录保留" Style="{StaticResource Caption}"/><TextBlock x:Name="RetentionDaysText" Text="最多 7 天" HorizontalAlignment="Right" FontSize="12"/></DockPanel>
-                    <TextBlock Text="天数或容量先到先清理旧记录。" Style="{StaticResource Caption}" Margin="0,12,0,0"/><TextBlock Text="仅清理监控记录，实际文件由你管理。" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                    <DockPanel><TextBlock Text="记录保留" Style="{StaticResource Caption}"/><TextBlock x:Name="RetentionDaysText" Text="最多 30 天" HorizontalAlignment="Right" FontSize="12"/></DockPanel>
+                    <TextBlock Text="天数或容量先到先清理旧记录。" Style="{StaticResource Caption}" Margin="0,12,0,0"/><TextBlock Text="实际文件仅在「C 盘清理」中手动确认后删除。" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
                   </StackPanel></Border>
                 </Grid>
                 <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"><StackPanel>
-                  <DockPanel Margin="20,12,14,10"><ui:Button DockPanel.Dock="Right" Content="查看时间线" Icon="{ui:SymbolIcon ArrowRight24}" Click="ShowTimeline" Appearance="Transparent" Padding="10,5"/><StackPanel><TextBlock Text="Agent 活动排行" Style="{StaticResource SectionTitle}"/><TextBlock Text="按所选日期的累计写入请求量排序" Style="{StaticResource Caption}" Margin="0,5,0,0"/></StackPanel></DockPanel>
+                  <DockPanel Margin="20,12,14,10"><ui:Button DockPanel.Dock="Right" Content="查看时间线" Icon="{ui:SymbolIcon ArrowRight24}" Click="ShowTimeline" Appearance="Transparent" Padding="10,5"/><StackPanel><TextBlock x:Name="RankingTitle" Text="来源排行" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="RankingCaption" Style="{StaticResource Caption}" Margin="0,5,0,0"/></StackPanel></DockPanel>
                   <DataGrid x:Name="AgentGrid" IsReadOnly="True" MaxHeight="270" SelectionMode="Single" Margin="10,0,10,10"><DataGrid.Columns>
                     <DataGridTextColumn Header="AGENT" Binding="{Binding AgentName}" Width="*" ElementStyle="{StaticResource GridText}"/>
                     <DataGridTextColumn Header="写入请求量" Binding="{Binding BytesText}" Width="165" ElementStyle="{StaticResource GridText}"/>
@@ -109,20 +126,15 @@
           </Grid>
           <Grid x:Name="TimelinePage" Visibility="Collapsed">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="136"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <ComboBox x:Name="AgentFilter" DisplayMemberPath="Name" SelectedValuePath="Id" Margin="0,0,10,0" AutomationProperties.Name="筛选 Agent"/>
-              <ComboBox x:Name="OperationFilter" Grid.Column="1" DisplayMemberPath="Name" SelectedValuePath="Id" Margin="0,0,10,0" AutomationProperties.Name="筛选操作"/>
-              <ui:TextBox x:Name="PathFilter" Grid.Column="2" PlaceholderText="搜索文件路径…" Icon="{ui:SymbolIcon Search24}" KeyDown="SearchKeyDown" AutomationProperties.Name="搜索文件路径"/>
-              <ui:Button Grid.Column="3" Content="查询" Click="QueryClick" Appearance="Primary" Margin="10,0,0,0"/>
-            </Grid>
+            <DockPanel Margin="0,0,0,12"><ComboBox x:Name="OperationFilter" DockPanel.Dock="Left" Width="155" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="MonitorFilterChanged" Margin="0,0,12,0" AutomationProperties.Name="筛选操作"/><TextBlock x:Name="TimelineScopeNote" Text="新建文件仅显示确认创建；大小为所选范围内最后观测。" Style="{StaticResource Caption}" VerticalAlignment="Center"/></DockPanel>
             <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition x:Name="DetailColumn" Width="300"/></Grid.ColumnDefinitions>
               <Border Style="{StaticResource Card}" Padding="0">
                 <DataGrid x:Name="TimelineGrid" IsReadOnly="True" RowHeight="57" SelectionMode="Single" SelectionChanged="ActivitySelected" Margin="6"><DataGrid.Columns>
-                  <DataGridTextColumn Header="活动时间" Binding="{Binding TimeText}" Width="110" ElementStyle="{StaticResource GridText}"/>
+                  <DataGridTextColumn Header="活动时间" Binding="{Binding TimeText}" Width="140" ElementStyle="{StaticResource GridText}"/>
                   <DataGridTemplateColumn Header="AGENT / 进程" Width="140"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel ToolTip="{Binding AgentProcess}"><TextBlock Text="{Binding Row.AgentName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding ProcessLabel}" FontSize="10" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                   <DataGridTextColumn Header="操作" Binding="{Binding OperationText}" Width="88" ElementStyle="{StaticResource GridText}"/>
                   <DataGridTemplateColumn Header="文件位置" Width="*" MinWidth="120"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel ToolTip="{Binding Path}"><TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding DirectoryText}" FontSize="10" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                  <DataGridTextColumn Header="请求量" Binding="{Binding BytesText}" Width="100" ElementStyle="{StaticResource GridText}"/>
+                  <DataGridTextColumn Header="最后观测大小" Binding="{Binding BytesText}" Width="112" ElementStyle="{StaticResource GridText}"/>
                   <DataGridTextColumn Header="完成状态" Binding="{Binding CompletionText}" Width="96" ElementStyle="{StaticResource GridText}"/>
                 </DataGrid.Columns></DataGrid>
               </Border>
@@ -180,11 +192,11 @@
                 <DockPanel><ui:SymbolIcon DockPanel.Dock="Right" Symbol="Database24" FontSize="21"/><TextBlock Text="记录保留" Style="{StaticResource SectionTitle}"/></DockPanel>
                 <TextBlock Text="按时间和容量管理监控记录。" Style="{StaticResource Caption}" Margin="0,6,0,22"/>
                 <Grid MaxWidth="580" HorizontalAlignment="Left"><Grid.ColumnDefinitions><ColumnDefinition Width="245"/><ColumnDefinition Width="245"/></Grid.ColumnDefinitions>
-                  <StackPanel><TextBlock Text="最长保留天数" FontSize="12" Margin="0,0,0,10"/><StackPanel Orientation="Horizontal"><ui:TextBox x:Name="RetentionDaysBox" Width="115" Text="7" AutomationProperties.Name="保留天数"/><TextBlock Text="天（1–7）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/></StackPanel></StackPanel>
+                  <StackPanel><TextBlock Text="最长保留天数" FontSize="12" Margin="0,0,0,10"/><StackPanel Orientation="Horizontal"><ui:TextBox x:Name="RetentionDaysBox" Width="115" Text="30" AutomationProperties.Name="保留天数"/><TextBlock Text="天（1–30）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/></StackPanel></StackPanel>
                   <StackPanel Grid.Column="1"><TextBlock Text="监控数据上限" FontSize="12" Margin="0,0,0,10"/><StackPanel Orientation="Horizontal"><ui:TextBox x:Name="CapacityBox" Text="2048" Width="115" AutomationProperties.Name="监控容量上限"/><TextBlock Text="MB" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/></StackPanel></StackPanel>
                 </Grid>
-                <TextBlock Text="达到天数或容量任一上限时，先清理最旧的监控记录。活动密集时，可查看的历史可能少于 7 天。" Style="{StaticResource Caption}" Margin="0,22,0,0"/>
-                <Border Background="#F6F6F6" CornerRadius="6" Padding="13" Margin="0,16,0,0"><StackPanel><TextBlock Text="只清理本软件保存的记录，实际被监控文件由你管理。" FontSize="12"/><TextBlock Text="数据：D:\AgentMonitor\data    日志：D:\AgentMonitor\logs" Style="{StaticResource Caption}" Margin="0,7,0,0"/></StackPanel></Border>
+                <TextBlock Text="达到天数或容量任一上限时，先清理最旧的监控记录。默认最多保留 30 天，活动密集时历史可能更短，已经清理的历史无法恢复。" Style="{StaticResource Caption}" Margin="0,22,0,0"/>
+                <Border Background="#F6F6F6" CornerRadius="6" Padding="13" Margin="0,16,0,0"><StackPanel><TextBlock Text="这里的自动保留仅管理监控记录；临时文件需在「C 盘清理」中逐次确认。" FontSize="12" TextWrapping="Wrap"/><TextBlock Text="数据：D:\AgentMonitor\data    日志：D:\AgentMonitor\logs" Style="{StaticResource Caption}" Margin="0,7,0,0"/></StackPanel></Border>
               </StackPanel></Border>
               <Border Style="{StaticResource Card}" Margin="0,0,0,18"><StackPanel>
                 <DockPanel Margin="0,0,0,12"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><ui:Button Content="添加 Agent" Icon="{ui:SymbolIcon Add24}" Click="AddAgent" Margin="0,0,8,0"/><ui:Button Content="移除选中" Icon="{ui:SymbolIcon Subtract24}" Click="RemoveAgent"/></StackPanel><TextBlock Text="Agent 识别规则" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
@@ -195,6 +207,40 @@
               <DockPanel><StackPanel DockPanel.Dock="Left" Orientation="Horizontal"><ui:Button x:Name="SaveSettingsButton" Content="保存设置" Click="SaveSettings" Appearance="Primary" Margin="0,0,8,0"/><ui:Button Content="重新读取" Icon="{ui:SymbolIcon ArrowClockwise24}" Click="ReloadSettings"/></StackPanel><TextBlock x:Name="SettingsFeedback" VerticalAlignment="Center" Margin="16,0,0,0" TextWrapping="Wrap" FontSize="12"/></DockPanel>
               <TextBlock Text="后台随登录自动启动。关闭窗口后继续采集；暂停或停止状态会保留，直到你手动继续。" Style="{StaticResource Caption}" Margin="0,18,0,12"/>
             </StackPanel></ScrollViewer>
+          </Grid>
+          <Grid x:Name="CleanupPage" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+              <TextBlock Text="当前用户的 C 盘临时文件" Style="{StaticResource SectionTitle}"/>
+              <TextBlock x:Name="CleanupRootText" Text="进入页面后读取清理目录" Style="{StaticResource Caption}" Margin="0,7,0,12"/>
+              <WrapPanel>
+                <ComboBox x:Name="CleanupAgeFilter" Width="180" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="CleanupCriteriaChanged" Margin="0,0,10,8" AutomationProperties.Name="清理文件时间条件"/>
+                <StackPanel x:Name="CleanupCustomPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,8"><TextBlock Text="截止日期" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/><DatePicker x:Name="CleanupCutoffPicker" Width="145" Language="zh-CN" SelectedDateChanged="CleanupCriteriaChanged" AutomationProperties.Name="清理截止日期"/></StackPanel>
+                <ui:Button x:Name="ScanCleanupButton" Content="扫描候选文件" Icon="{ui:SymbolIcon Search24}" Appearance="Primary" Click="ScanCleanupClick" Margin="0,0,8,8"/>
+                <ui:Button x:Name="CancelCleanupButton" Content="取消" Click="CancelCleanupClick" IsEnabled="False" Margin="0,0,0,8"/>
+              </WrapPanel>
+              <TextBlock Text="只列出截止时间前未修改的文件。符合条件仅代表清理候选，请检查文件用途；自定义截止日期需早于 24 小时前。" Style="{StaticResource Caption}"/>
+            </StackPanel></Border>
+            <DockPanel Grid.Row="1" Margin="2,0,2,10"><CheckBox x:Name="SelectAllCleanupCheck" DockPanel.Dock="Left" Content="选择本次扫描全部候选" IsEnabled="False" Checked="SelectAllCleanup" Unchecked="SelectAllCleanup" VerticalAlignment="Center" Margin="0,0,18,0"/><TextBlock x:Name="CleanupSelectionText" Text="尚未选择文件" Style="{StaticResource Caption}" VerticalAlignment="Center"/></DockPanel>
+            <Border Grid.Row="2" Style="{StaticResource Card}" Padding="6">
+              <DataGrid x:Name="CleanupGrid" IsReadOnly="True" SelectionMode="Single" MinHeight="100" AutomationProperties.Name="清理候选文件"><DataGrid.Columns>
+                <DataGridTemplateColumn Header="选择" Width="58"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="选择清理此文件"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                <DataGridTextColumn Header="完整路径" Binding="{Binding Path}" Width="*" MinWidth="210" ElementStyle="{StaticResource GridText}"/>
+                <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="105"/>
+                <DataGridTextColumn Header="最近修改" Binding="{Binding ModifiedText}" Width="166"/>
+                <DataGridTextColumn Header="候选原因 / 结果" Binding="{Binding StatusText}" Width="230" ElementStyle="{StaticResource GridText}"/>
+              </DataGrid.Columns></DataGrid>
+            </Border>
+            <Border Grid.Row="0" Grid.RowSpan="5" Panel.ZIndex="2" x:Name="CleanupConfirmation" Style="{StaticResource Card}" Visibility="Collapsed" VerticalAlignment="Center" MaxWidth="640" Margin="18" BorderBrush="#505050"><StackPanel>
+              <TextBlock Text="确认永久删除所选临时文件" Style="{StaticResource SectionTitle}"/>
+              <TextBlock x:Name="CleanupConfirmationText" TextWrapping="Wrap" FontSize="12" Margin="0,10,0,12"/>
+              <StackPanel Orientation="Horizontal"><ui:Button x:Name="ConfirmCleanupButton" Content="确认永久删除" Appearance="Primary" Click="ConfirmCleanupClick" Margin="0,0,8,0"/><ui:Button Content="返回检查" Click="DismissCleanupConfirmation"/></StackPanel>
+            </StackPanel></Border>
+            <StackPanel Grid.Row="4" Margin="0,12,0,0">
+              <ProgressBar x:Name="CleanupProgress" IsIndeterminate="True" Height="3" Visibility="Collapsed" Foreground="#292929" Background="#EEEEEE" Margin="0,0,0,10"/>
+              <DockPanel><ui:Button x:Name="DeleteCleanupButton" DockPanel.Dock="Right" Content="清理所选文件…" Icon="{ui:SymbolIcon Delete24}" Click="DeleteCleanupClick" IsEnabled="False" Margin="16,0,0,0"/><TextBlock x:Name="CleanupFeedback" Text="点击扫描以查看候选文件；扫描不会删除文件。" Style="{StaticResource Caption}" VerticalAlignment="Center"/></DockPanel>
+              <TextBlock Text="仅在逐次确认后永久删除所选文件。占用、权限不足、链接或扫描后变更的文件会跳过；不会自动清理。" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+            </StackPanel>
           </Grid>
         </Grid>
         <TextBlock Grid.Row="4" x:Name="FooterText" Style="{StaticResource Caption}" FontSize="10" Text="按本机自然日统计 · 写入请求量不等于成功写入量或 SSD 物理写入量。" Margin="0,18,0,0"/>

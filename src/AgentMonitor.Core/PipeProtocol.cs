@@ -50,7 +50,7 @@ public static class PipeProtocol
             try
             {
                 await pipe.WaitForConnectionAsync(stop);
-                using var requestTime = CancellationTokenSource.CreateLinkedTokenSource(stop); requestTime.CancelAfter(TimeSpan.FromSeconds(15));
+                using var requestTime = CancellationTokenSource.CreateLinkedTokenSource(stop); requestTime.CancelAfter(TimeSpan.FromSeconds(30));
                 var request = await Receive<Request>(pipe, 1024 * 1024, requestTime.Token);
                 Response response;
                 try { response = await handle(request); }

@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("KinoGao")]
 [assembly: AssemblyProduct("AgentMonitor")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Kino (KinoGao)")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace AgentMonitor.Launcher
 {

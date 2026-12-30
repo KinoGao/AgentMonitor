@@ -2,6 +2,7 @@ param([switch]$Elevated, [string]$ControlUserSid, [string]$ShortcutDirectory, [s
 $ErrorActionPreference = 'Stop'
 $installRoot = 'D:\AgentMonitor'
 $taskName = 'AgentMonitor-Collector'
+$releaseVersion = '1.1.0'
 $taskTemporary = 'D:\tmp\agentmonitor-install-' + [guid]::NewGuid().ToString('N')
 New-Item -ItemType Directory -Path $taskTemporary -Force | Out-Null
 foreach ($name in @('TEMP','TMP','TMPDIR')) { [Environment]::SetEnvironmentVariable($name,$taskTemporary,'Process') }
@@ -19,6 +20,14 @@ function Save-AgentMonitorShortcuts {
         $shortcut.IconLocation = (Join-Path $installRoot 'app\desktop\AgentMonitor.exe') + ',0'
         $shortcut.Description = 'AgentMonitor - local C-volume activity'
         $shortcut.Save()
+    }
+}
+function Update-AgentMonitorRetention {
+    param($Settings, [string]$PreviousVersion)
+    $previousRelease = $null
+    if ([version]::TryParse($PreviousVersion, [ref]$previousRelease) -and
+        $previousRelease -lt [version]'1.1.0' -and [int]$Settings.retentionDays -eq 7) {
+        $Settings.retentionDays = 30
     }
 }
 $isAdministrator = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -44,7 +53,12 @@ try {
     if ($DesktopOnly) {
         $manifestPath = Join-Path $installRoot 'installed.json'
         if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'AgentMonitor is not installed. Open AgentMonitor.exe from the release first.' }
-        if ((Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).product -ne 'AgentMonitor') { throw 'Unexpected installation manifest.' }
+        $existingManifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($existingManifest.product -ne 'AgentMonitor') { throw 'Unexpected installation manifest.' }
+        $existingRelease = $null
+        if (-not [version]::TryParse([string]$existingManifest.version, [ref]$existingRelease) -or $existingRelease -lt [version]'1.1.0') {
+            throw 'Version 1.1 requires the matching collector. Open the release AgentMonitor.exe to perform a full update.'
+        }
         $desktopSource = Join-Path $sourceRoot 'desktop'
         $desktopTarget = Join-Path $installRoot 'app\desktop'
         foreach ($directory in @($installRoot,(Join-Path $installRoot 'app'),$desktopTarget,$desktopSource)) {
@@ -84,7 +98,7 @@ try {
         $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $manifest | Add-Member -NotePropertyName programsDirectory -NotePropertyValue $ProgramsDirectory -Force
         $manifest | Add-Member -NotePropertyName shortcutDirectory -NotePropertyValue $ShortcutDirectory -Force
-        $manifest | Add-Member -NotePropertyName desktopVersion -NotePropertyValue '1.0.1' -Force
+        $manifest | Add-Member -NotePropertyName desktopVersion -NotePropertyValue $releaseVersion -Force
         $manifest | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding UTF8
         Write-Host ('Desktop updated and verified: ' + $desktopTarget + '. Collector state was preserved.')
         return
@@ -123,7 +137,12 @@ try {
         while ((Get-ScheduledTask -TaskName $taskName).State -eq 'Running' -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
         Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     }
-    $manifest = @{ product='AgentMonitor'; version='1.0.1'; installedAt=[DateTimeOffset]::Now.ToString('O'); userSid=$ControlUserSid; shortcutDirectory=$ShortcutDirectory; programsDirectory=$ProgramsDirectory }
+    $previousVersion = ''
+    $previousManifestPath = Join-Path $installRoot 'installed.json'
+    if (Test-Path -LiteralPath $previousManifestPath) {
+        $previousVersion = [string](Get-Content -LiteralPath $previousManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).version
+    }
+    $manifest = @{ product='AgentMonitor'; version=$releaseVersion; installedAt=[DateTimeOffset]::Now.ToString('O'); userSid=$ControlUserSid; shortcutDirectory=$ShortcutDirectory; programsDirectory=$ProgramsDirectory }
     foreach ($folder in @('collector','desktop','licenses')) {
         $from = Join-Path $sourceRoot $folder
         if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $installRoot 'app') -Recurse -Force }
@@ -138,8 +157,9 @@ try {
     if (Test-Path -LiteralPath $configuration) {
         $settings = Get-Content -LiteralPath $configuration -Raw -Encoding UTF8 | ConvertFrom-Json
         $settings.controlUserSid = $ControlUserSid
+        Update-AgentMonitorRetention -Settings $settings -PreviousVersion $previousVersion
     } else {
-        $settings = @{ retentionDays=7; maxStorageMb=2048; desiredState='Running'; controlUserSid=$ControlUserSid; agents=@(
+        $settings = @{ retentionDays=30; maxStorageMb=2048; desiredState='Running'; controlUserSid=$ControlUserSid; agents=@(
             @{id='codex';name='Codex';enabled=$true;executablePatterns=@('C:\Program Files\WindowsApps\OpenAI.Codex_*\app\ChatGPT.exe','C:\Users\*\AppData\Local\OpenAI\Codex\bin\*\codex.exe')},
             @{id='deepseek-harness';name='DeepSeek Harness';enabled=$true;executablePatterns=@('D:\AI_Agent\DeepSeek Harness\DeepSeek Harness.exe')}
         ) }

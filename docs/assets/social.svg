@@ -7,7 +7,7 @@
   <text x="69" y="326" font-size="67" font-weight="700" fill="#777">写到了哪里。</text>
   <text x="73" y="390" font-size="22" fill="#666">进程有来源，文件有位置，历史有边界。</text>
   <rect x="73" y="439" width="191" height="45" rx="8" fill="#171717"/><text x="101" y="468" font-size="17" fill="white">Windows 本机工具</text>
-  <text x="74" y="565" font-size="16" fill="#888">C 盘文件活动观察 · 最多回看 7 天 · 数据留在本机</text>
+  <text x="74" y="565" font-size="16" fill="#888">C 盘文件活动观察 · 最多回看 30 天 · 数据留在本机</text>
   <rect x="700" y="144" width="429" height="348" rx="14" fill="#fff" stroke="#ddd"/>
   <text x="727" y="183" font-size="14" font-weight="600" fill="#222">每日概览</text><text x="1052" y="181" font-size="10" fill="#888">模拟数据</text>
   <path d="M700 202h429" stroke="#eee"/>

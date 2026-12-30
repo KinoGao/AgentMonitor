@@ -27,7 +27,7 @@ public sealed class AgentRule
 
 public sealed class MonitorSettings
 {
-    public int RetentionDays { get; set; } = 7;
+    public int RetentionDays { get; set; } = 30;
     public int MaxStorageMb { get; set; } = 2048;
     public string DesiredState { get; set; } = "Running";
     public string ControlUserSid { get; set; } = "";
@@ -42,7 +42,7 @@ public sealed class MonitorSettings
 
     public void Validate()
     {
-        if (RetentionDays is < 1 or > 7) throw new ArgumentException("保留天数必须为 1–7 天。");
+        if (RetentionDays is < 1 or > 30) throw new ArgumentException("保留天数必须为 1–30 天。");
         if (MaxStorageMb is < 32 or > 65536) throw new ArgumentException("数据上限必须为 32–65536 MB。");
         if (DesiredState is not ("Running" or "Paused" or "Stopped")) throw new ArgumentException("无效的采集状态。");
         if (Agents.Count > 100) throw new ArgumentException("最多可配置 100 个 Agent。");
@@ -101,6 +101,8 @@ public sealed class Activity
     public long? FileSize { get; set; }
     public long? SizeDelta { get; set; }
     public long? SizeObservedUtc { get; set; }
+    public long? LatestFileSize { get; set; }
+    public long? LatestSizeObservedUtc { get; set; }
     public string? NtStatus { get; set; }
 }
 
@@ -114,6 +116,9 @@ public sealed record FileSnapshot(string Path, bool OnCVolume, string VolumeEvid
 public sealed class QueryFilter
 {
     public string Day { get; set; } = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    public string? StartDay { get; set; }
+    public string? EndDay { get; set; }
+    public string ActivityKind { get; set; } = "All";
     public string? AgentId { get; set; }
     public bool IncludeUnconfirmed { get; set; }
     public string Search { get; set; } = "";
@@ -134,9 +139,16 @@ public sealed class Totals
     public long UnknownSizeRecords { get; set; }
     public long UnconfirmedRequests { get; set; }
     public long FailedRequests { get; set; }
+    public long NewFiles { get; set; }
+    public long NewFileBytes { get; set; }
+    public long NewFilesUnknownSize { get; set; }
+    public long ExistingGrowthBytes { get; set; }
+    public long GrowthFiles { get; set; }
 }
 
-public sealed record DayTotal(string Day, long RequestBytes, long Files, long Records);
+public sealed record DayTotal(string Day, long RequestBytes, long Files, long Records,
+    long NewFiles = 0, long NewFileBytes = 0, long NewFilesUnknownSize = 0,
+    long ExistingGrowthBytes = 0, long GrowthFiles = 0);
 public sealed class Overview
 {
     public Totals Total { get; set; } = new();

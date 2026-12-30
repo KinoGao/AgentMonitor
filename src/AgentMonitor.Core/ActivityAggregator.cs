@@ -39,8 +39,8 @@ public sealed class ActivityAggregator
             AgentId = p.AgentId, AgentName = p.AgentName, Pid = p.Pid, ProcessKey = p.Key, ProcessName = p.ProcessName,
             Executable = p.ImagePath, RootPid = p.RootPid, Attribution = p.Attribution, Operation = operation.Kind,
             Path = file.Path, NewPath = operation.NewPath, FileIdentity = identity, VolumeEvidence = file.VolumeEvidence,
-            RequestBytes = operation.Bytes, CreationUtc = file.CreationUtc ?? previous.Created, FileSize = after, SizeDelta = delta,
-            SizeObservedUtc = after is null ? null : file.ObservedUtc,
+            RequestBytes = operation.Bytes, CreationUtc = file.CreationUtc ?? previous.Created, FileSize = failed ? null : after, SizeDelta = delta,
+            SizeObservedUtc = failed || after is null ? null : file.ObservedUtc,
             SuccessCount = operation.Completion == Completion.Succeeded ? 1 : 0,
             FailedCount = failed ? 1 : 0, UnknownCount = operation.Completion == Completion.Unconfirmed ? 1 : 0,
             NtStatus = operation.NtStatus is { } s ? $"0x{(uint)s:X8}" : null
@@ -52,7 +52,9 @@ public sealed class ActivityAggregator
         aggregate.LastUtc = Math.Max(aggregate.LastUtc, record.LastUtc);
         aggregate.RequestBytes += record.RequestBytes; aggregate.RequestCount++;
         aggregate.SuccessCount += record.SuccessCount; aggregate.FailedCount += record.FailedCount; aggregate.UnknownCount += record.UnknownCount;
-        aggregate.FileSize = record.FileSize; aggregate.SizeObservedUtc = record.SizeObservedUtc;
+        if (record.FileSize is not null && record.SizeObservedUtc is { } observed &&
+            (aggregate.SizeObservedUtc is null || observed >= aggregate.SizeObservedUtc))
+        { aggregate.FileSize = record.FileSize; aggregate.SizeObservedUtc = observed; }
         aggregate.CreationUtc ??= record.CreationUtc;
         aggregate.SizeDelta = aggregate.SizeDelta is { } x && record.SizeDelta is { } y ? x + y : null;
         if (aggregate.NtStatus != record.NtStatus) aggregate.NtStatus = "多个状态";

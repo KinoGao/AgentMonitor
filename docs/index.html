@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fafafa">
   <title>AgentMonitor — 看清 Agent，写到了哪里。</title>
-  <meta name="description" content="AgentMonitor 是 Windows 上的本机文件活动观察工具。查看 Agent 向 C 盘发出的写入请求、文件位置和进程来源，最多回看 7 天。黑白界面，数据留在本机。">
+  <meta name="description" content="AgentMonitor 是 Windows 上的本机文件活动观察工具。切换全部 C 盘或仅 Agent，区分新建文件与已有增长，支持近 7 天、近 30 天及自定义查询。黑白界面，数据留在本机。">
   <link rel="canonical" href="https://kinogao.github.io/AgentMonitor/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
@@ -38,7 +38,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="status-dot"></span> 为你的 Windows，留一份线索</p>
         <h1 id="hero-title">看清 Agent，<br><span>写到了哪里。</span></h1>
-        <p class="lede">谁在向 C 盘写入、写了多少、文件落在哪。把分散在进程与目录里的线索，收进一个安静的桌面窗口。</p>
+        <p class="lede">看 C 盘全部新增，或只追踪 Agent。分清新建文件与已有增长，把分散在进程与目录里的线索，收进一个安静的桌面窗口。</p>
         <div class="hero-actions">
           <a class="button" href="https://github.com/KinoGao/AgentMonitor/releases/latest"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3.5 9 2.5v7H2zm8-1.15L18 1v8.5h-8zM2 10.5h7v7l-7-1zm8 0h8V19l-8-1.35z"/></svg>下载 Windows 版 <span aria-hidden="true">↓</span></a>
           <a class="button secondary" href="#preview">先看一眼 <span aria-hidden="true">↗</span></a>
@@ -69,7 +69,7 @@
                 <div class="coverage" role="img" aria-label="模拟采集覆盖，中间存在一段暂停"><span></span><i></i><span></span></div><div class="coverage-labels"><span>09:00</span><span>采集 / 暂停 / 采集</span><span>现在</span></div>
                 <div class="health-entry"><span>14:00</span><b>恢复采集</b><small>用户手动继续</small></div><div class="health-entry"><span>13:45</span><b>暂停 15 分钟</b><small>该时段无采集记录</small></div><div class="health-note">没有记录，不等于没有活动。</div>
               </div>
-              <div class="app-footer"><span><i></i>仅本机 · 最多保留 7 天</span><span>DEMO</span></div>
+              <div class="app-footer"><span><i></i>仅本机 · 最多保留 30 天</span><span>DEMO</span></div>
             </div>
           </div>
         </div>
@@ -80,7 +80,7 @@
     <section class="container section" id="features" aria-labelledby="features-title">
       <div class="section-intro"><p class="eyebrow">从“C 盘怎么又满了”开始</p><h2 id="features-title">让每一次排查，<br>都有迹可循。</h2><p class="section-description">不用在一层层目录里寻找答案。先看当天的变化，再追到具体文件与进程。</p></div>
       <div class="feature-grid">
-        <article class="feature-card"><span class="feature-number">01 / OVERVIEW</span><div class="mini-visual mini-total" aria-hidden="true"><span>今天 · 写入请求量</span><b>128.4 <small>MiB</small></b><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><h3>今天写了多少，先有个数。</h3><p>每日请求量、涉及文件与七日趋势放在一起，按 Agent 查看，找到值得追查的变化。</p></article>
+        <article class="feature-card"><span class="feature-number">01 / OVERVIEW</span><div class="mini-visual mini-total" aria-hidden="true"><span>今天 · 写入请求量</span><b>128.4 <small>MiB</small></b><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><h3>新增与增长，分别看清。</h3><p>切换全部 C 盘或仅 Agent，新建文件与已有增长分开统计。近 7 天、近 30 天与自定义日期，概览和时间线一起变化。</p></article>
         <article class="feature-card"><span class="feature-number">02 / ATTRIBUTION</span><div class="mini-visual process-tree" aria-hidden="true"><div><i>C</i><b>Codex</b><span>Agent</span></div><div class="child"><span>└</span><b>powershell.exe</b></div><div class="grandchild"><span>└</span><b>session.log</b></div></div><h3>它启动的进程，也有线索。</h3><p>结合程序路径与父子进程链识别来源。可以添加自己的 Agent，无法确认的活动明确标为“未确认”。</p></article>
         <article class="feature-card"><span class="feature-number">03 / TIMELINE</span><div class="mini-visual mini-file" aria-hidden="true"><span>↳ &nbsp; session.log</span><code>C:\Users\Demo\…\Agent\</code><div><span>大小 <b>64 KiB</b></span><span>创建于 <b>14:20</b></span></div></div><h3>找到文件，也看清上下文。</h3><p>按路径、Agent 和操作筛选活动，查看大小、创建时间及观测时刻。复制路径，或直接定位文件。</p></article>
       </div>
@@ -88,7 +88,7 @@
     <section class="local-section section" id="local" aria-labelledby="local-title">
       <div class="container local-grid"><div><p class="eyebrow">自己的电脑，自己的记录</p><h2 id="local-title">观察 C 盘，<br><span class="muted">记录留在 D 盘。</span></h2><p class="section-description">应用在本机采集、存储和查询。关闭查看窗口，后台仍会按你的设置继续工作。</p><div class="storage-diagram" aria-label="从 C 盘文件活动，经本机采集，记录到 D 盘"><div><span class="drive-icon">C:</span><b>文件活动</b><small>实际存储卷</small></div><span class="diagram-arrow" aria-hidden="true">→</span><div><span class="drive-icon dark">D:</span><b>监控记录</b><small>AgentMonitor</small></div></div></div><div class="principles">
         <article><span>01</span><div><h3>只记元数据，文件内容不用读。</h3><p>记录路径、进程、时间和可获取的大小信息；不读取文件内容，不保存进程命令行。</p></div></article>
-        <article><span>02</span><div><h3>最多 7 天，到期清理记录。</h3><p>默认上限为 7 天或 2 GiB，任一先到即清理旧记录。清理不会删除被监控的实际文件。</p></div></article>
+        <article><span>02</span><div><h3>最多 30 天，到期清理记录。</h3><p>默认上限为 30 天或 2 GiB，任一先到即回收旧记录。临时文件清理在独立页面扫描、勾选并确认后执行。</p></div></article>
         <article><span>03</span><div><h3>看实际卷，跨盘联接也分清。</h3><p>通过文件句柄解析真实存储卷，处理 C→D 和 D→C 的目录联接。无法确认的位置不会冒充 C 盘活动。</p></div></article>
         <article><span>04</span><div><h3>有缺口，就如实显示。</h3><p>采集健康列出暂停、离线和已检测到的事件丢失。不确定的元数据保留为空，不用零代替未知。</p></div></article>
       </div></div>
@@ -102,7 +102,7 @@
       <details><summary>“写入请求量”就是磁盘真正写入的大小吗？<span aria-hidden="true">+</span></summary><p>不是。它来自 ETW 文件写入事件中的请求字节数，包含成功、失败和未确认完成的请求，不等于成功写入字节，也不等于 SSD 物理写入量。文件逻辑大小、大小变化和请求字节分别显示，不混为一个指标。</p></details>
       <details><summary>能追溯安装前的文件活动吗？<span aria-hidden="true">+</span></summary><p>采集从首次启用开始，不提供安装前的历史，也无法补齐暂停、离线和丢失的事件。高负载、权限不足、内存映射写入或共享系统服务代写等情况会影响覆盖与归属；它适合日常观察和排查，不提供无损审计保证。</p></details>
       <details><summary>支持哪些 Agent？<span aria-hidden="true">+</span></summary><p>默认带有 Codex 和 DeepSeek Harness 的程序路径规则。安装位置不同需要调整；你也可以在“设置与 Agent”中添加其他 Agent 的完整 .exe 路径，用星号匹配版本目录。命中的子进程沿进程祖先链归属，无法确认的单列显示。</p></details>
-      <details><summary>7 天后，会删除我的文件吗？<span aria-hidden="true">+</span></summary><p>只清理 AgentMonitor 自己的数据库和应用日志，不删除、移动或拦截被监控的文件。记录同时受天数和容量限制，高负载时可回看的时间可能少于 7 天。</p></details>
+      <details><summary>记录到期，会删除我的文件吗？<span aria-hidden="true">+</span></summary><p>记录到期只回收监控数据库和应用日志。默认最多保留 30 天，容量达到上限可能更早回收。“C 盘清理”是独立的手动操作，仅扫描当前用户临时目录；预览、勾选并确认永久删除后才执行，不自动删除。</p></details>
       <details><summary>为什么安装时需要管理员授权？<span aria-hidden="true">+</span></summary><p>后台需要使用 Windows 内核文件事件采集，并注册本机计划任务。安装时授权一次，日常查看、暂停和修改识别规则无需提升窗口权限。关闭窗口后采集器继续运行；手动暂停或停止会保留状态。</p></details>
       <details><summary>源码采用什么许可证？<span aria-hidden="true">+</span></summary><p>本项目原创部分采用 MIT + NO CLAUDE（MITNC-1.0），即带特定排除条款的公开源码许可，并非标准 MIT。完整权利与限制以仓库 <a href="https://github.com/KinoGao/AgentMonitor/blob/main/LICENSE">LICENSE</a> 为准；第三方组件保留各自许可证。</p></details>
     </div></section>

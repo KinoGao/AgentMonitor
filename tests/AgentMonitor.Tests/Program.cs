@@ -18,6 +18,8 @@ internal static class Program
         Run("write aggregation, status counts, local dates and metadata gaps", TestAggregation);
         Run("drive junctions resolve to the actual volume", () => TestVolumes(temporary.DirectoryPath));
         Run("SQLite queries, escaped search and cursor pagination", () => TestQueries(temporary.DirectoryPath));
+        Run("monitor ranges, new files, growth and thirty-day retention", () => MonitorModeTests.Verify(temporary.DirectoryPath));
+        Run("temporary cleanup validates snapshots and file boundaries", () => CleanupTests.Verify(temporary.DirectoryPath));
         Run("age retention removes records only", () => TestAgeRetention(temporary.DirectoryPath));
         Run("capacity retention reclaims physical database space", () => TestCapacity(temporary.DirectoryPath));
         Run("IRP completion distinguishes opens, creation and missing completion", TestCompletion);
@@ -191,8 +193,8 @@ internal static class Program
         var root = Path.Combine(temporary, "configtest"); ConfigurationFile.Save(root, settings, temporary);
         settings.MaxStorageMb = 100; ConfigurationFile.Save(root, settings, temporary);
         Check(ConfigurationFile.Load(root).MaxStorageMb == 100, "atomic config replacement failed");
-        settings.RetentionDays = 8;
-        try { settings.Validate(); throw new InvalidOperationException("accepted retention longer than 7 days"); }
+        settings.RetentionDays = 31;
+        try { settings.Validate(); throw new InvalidOperationException("accepted retention longer than 30 days"); }
         catch (ArgumentException) { }
     }
     private static async Task TestPipe()
